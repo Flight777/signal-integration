@@ -4,6 +4,7 @@
 
 - Add an opt-in Assist setting, **Answer voice messages**: in all-direct-messages mode, recorded Signal voice messages are converted to text with the selected pipeline's speech-to-text engine and answered like typed messages. Recordings are limited to 2 minutes; recordings that cannot be used get an explanatory reply and are never executed. Requires signal-cli 0.14.8+. With polling, enabling it makes the backend store received attachments.
 - Add `voice_failed` to the states of the Assist last error entity.
+- Add an opt-in Assist setting, **Tell Assist who is writing**: the selected agent is told that a request comes from a direct or group chat in Signal, and the sender's destination name. Phone numbers and UUIDs are not included.
 
 ## 0.6.2
 

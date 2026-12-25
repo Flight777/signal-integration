@@ -7,7 +7,12 @@ from unittest.mock import ANY, AsyncMock, patch
 import pytest
 from homeassistant.config_entries import ConfigEntryState
 
-from custom_components.signal_messenger_rest.assist import MAX_PENDING, SignalAssist
+from custom_components.signal_messenger_rest.assist import (
+    MAX_NAME,
+    MAX_PENDING,
+    SignalAssist,
+    sender_name,
+)
 from custom_components.signal_messenger_rest.const import EVENT_MESSAGE
 from custom_components.signal_messenger_rest.models import Message
 
@@ -69,7 +74,12 @@ async def test_direct_routing_and_dedup(runtime, hass):
         runtime.receive_message(MESSAGE)
         await drain(runtime)
         run.assert_awaited_once_with(
-            hass, "test-pipeline", "turn on the light", None, on_route=ANY
+            hass,
+            "test-pipeline",
+            "turn on the light",
+            None,
+            on_route=ANY,
+            extra_system_prompt=None,
         )
         runtime.send_message.assert_awaited_once_with(["alice"], "Turned on.")
         assert not events
@@ -352,7 +362,7 @@ async def test_route_diagnostics_do_not_include_conversation_data(runtime, hass)
         async_get_config_entry_diagnostics,
     )
 
-    async def routed(*args, on_route):
+    async def routed(*args, on_route, **_):
         on_route(
             {
                 "selected_agent_is_local": False,
@@ -748,3 +758,49 @@ async def test_quote_disabled_or_absent_preserves_input(runtime, enabled, quote)
         runtime.assist.handle(replace(MESSAGE, quote=quote))
         await drain(runtime)
     assert run.await_args.args[2] == "turn on the light"
+
+
+@pytest.mark.parametrize(
+    ("destination", "expected"),
+    [
+        ({"recipient": "+12025550101", "name": "Alice"}, "Alice"),
+        ({"recipient": "alice", "name": " Alice\n Example "}, "Alice Example"),
+        ({"recipient": "+12025550101", "name": "Alice (+12025550101)"}, "Alice"),
+        ({"recipient": "+12025550101", "name": "+12025550101"}, None),
+        ({"recipient": "+12025550101", "name": "Phone +12025550101 home"}, None),
+        ({"recipient": "+12025550101", "name": ""}, None),
+        ({"recipient": "+12025550101"}, None),
+        ({"recipient": "+12025550199", "name": "Somebody else"}, None),
+        ({"recipient": "group.test", "name": "Household"}, None),
+        ({"recipient": "+12025550101", "name": "x" * 500}, "x" * MAX_NAME),
+    ],
+)
+def test_sender_name_never_contains_identifiers(destination, expected):
+    assert sender_name(MESSAGE, [destination]) == expected
+
+
+async def test_sender_context_is_opt_in_and_per_message(runtime):
+    group = replace(
+        MESSAGE,
+        timestamp=1001,
+        conversation_kind="group",
+        conversation_id="group.test",
+    )
+    unnamed = replace(
+        MESSAGE, timestamp=1002, sender_uuid="bob", sender_number="+12025550102"
+    )
+    runtime.assist.settings = {**ASSIST, "sender_context": True}
+    with patch(TARGET, return_value=("ok", "session")) as run:
+        for message in (MESSAGE, group, unnamed):
+            assert runtime.assist.handle(message)
+        await drain(runtime)
+    prompts = [call.kwargs["extra_system_prompt"] for call in run.await_args_list]
+    assert prompts == [
+        "The user is writing in a direct chat of the Signal messaging app. "
+        'The user\'s name is "Alice".',
+        "The user is writing in a group chat of the Signal messaging app. "
+        'The user\'s name is "Alice".',
+        "The user is writing in a direct chat of the Signal messaging app. "
+        "The user's name is not known.",
+    ]
+    assert {call.args[2] for call in run.await_args_list} == {"turn on the light"}

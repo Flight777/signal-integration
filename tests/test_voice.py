@@ -369,3 +369,15 @@ async def test_status_exposes_only_whether_voice_is_enabled(runtime, hass):  # n
     assert diagnostics["assist_voice_messages"]
     assert "private" not in str(diagnostics)
     assert "synthetic" not in str(diagnostics)
+
+
+async def test_voice_message_carries_sender_context(runtime):  # noqa: F811
+    runtime.assist.settings = {**SETTINGS, "sender_context": True}
+    with (
+        patch(VOICE_TARGET, new_callable=AsyncMock, return_value="my agenda"),
+        patch(TARGET, new_callable=AsyncMock, return_value=("Done.", "conv-1")) as run,
+    ):
+        assert runtime.assist.handle(VOICE)
+        await drain(runtime)
+    assert run.await_args.args[2] == "my agenda"
+    assert '"Alice"' in run.await_args.kwargs["extra_system_prompt"]

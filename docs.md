@@ -80,9 +80,12 @@ Optional settings:
 | Show typing while Assist responds | Displays best-effort progress in Signal |
 | Include quoted text as Assist context | Sends up to 2,000 characters of quoted text to the selected agent/provider, including a cloud provider if configured |
 | Answer voice messages | In all-direct-messages mode, converts recorded voice messages to text and answers them like typed messages; see [Voice messages](#voice-messages) |
+| Tell Assist who is writing | Tells the selected agent/provider that the request comes from a direct or group chat in Signal, and the sender's destination name; see below |
 | Also publish handled messages as events | Allows message automations to also handle Assist requests; leave off to avoid duplicate responses |
 
 Quotes are labeled as reference text, but interpretation depends on the agent. They do not bypass permissions or prefix requirements.
+
+With **Tell Assist who is writing**, agents can use the sender's name, for example to answer “what is on my agenda?” for the right person. The name is the one of the sender's notification destination, matched by phone number or UUID; phone numbers and UUIDs themselves are never passed on. If the sender has no destination, or its name is only an identifier, the agent is told that the name is not known. The name is context for the agent, not authentication: it grants no permissions. Home Assistant's built-in agent and locally handled commands ignore it.
 
 Use **Assist pipelines by destination** to override the default pipeline for a sender or group. In direct chats, UUID assignments take precedence over phone-number assignments. Select **Use default pipeline** to remove an override. Assignments do not grant access; missing pipelines fail rather than silently selecting another agent.
 

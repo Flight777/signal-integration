@@ -241,3 +241,19 @@ async def test_local_enabled_still_allows_sentence_triggers(hass):
         assert reply == "Local automation response"
         trigger.assert_awaited_once()
     assert not selected.inputs
+
+
+async def test_agent_receives_sender_context(hass):
+    from homeassistant.components.assist_pipeline.pipeline import async_update_pipeline
+
+    pipeline, agents = await setup_agent_pipeline(hass)
+    selected_id, selected = agents[1]
+    await async_update_pipeline(
+        hass, pipeline, conversation_engine=selected_id, prefer_local_intents=False
+    )
+    for context in ("Synthetic context", None):
+        await run_text(hass, pipeline.id, "A request", extra_system_prompt=context)
+    assert [item.extra_system_prompt for item in selected.inputs] == [
+        "Synthetic context",
+        None,
+    ]

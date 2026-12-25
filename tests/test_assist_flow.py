@@ -79,6 +79,7 @@ async def test_save_assist_and_other_options_preserve_each_other(
         "quote_context": False,
         "leave_slash_commands": False,
         "voice_messages": False,
+        "sender_context": False,
     }
 
 
