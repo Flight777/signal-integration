@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add an opt-in Assist setting, **Answer voice messages**: in all-direct-messages mode, recorded Signal voice messages are converted to text with the selected pipeline's speech-to-text engine and answered like typed messages. Recordings are limited to 2 minutes; recordings that cannot be used get an explanatory reply and are never executed. Requires signal-cli 0.14.8+. With polling, enabling it makes the backend store received attachments.
+- Add `voice_failed` to the states of the Assist last error entity.
+
 ## 0.6.2
 
 - Fix every send being reported as failed with "Send returned no message reference" although the message was delivered. Current signal-cli-rest-api releases answer `v2/send` with a list holding one object per recipient type; the client accepted only a single object. Both shapes are now accepted, and a response without any message reference remains an uncertain failure that is never retried.
