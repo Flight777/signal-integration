@@ -8,6 +8,7 @@ from time import monotonic
 from homeassistant.core import Context
 from homeassistant.helpers import chat_session
 
+from .const import CONF_DESTINATIONS
 from .models import Message
 from .typing_indicator import typing_indicator
 
@@ -15,6 +16,7 @@ MAX_PENDING = 16
 MAX_SESSIONS = 64
 MAX_INPUT = 4000
 MAX_QUOTE = 2000
+MAX_NAME = 100
 RUN_TIMEOUT = 60
 QUEUE_TIMEOUT = 60
 MAX_FEEDBACK_PENDING = 8
@@ -62,7 +64,15 @@ def _set_agent_only(run):
     return False
 
 
-async def run_text(hass, pipeline_id, text, conversation_id=None, *, on_route=None):
+async def run_text(
+    hass,
+    pipeline_id,
+    text,
+    conversation_id=None,
+    *,
+    on_route=None,
+    extra_system_prompt=None,
+):
     """Run only intent processing, using the selected pipeline's agent/language."""
     if "assist_pipeline" not in hass.config.components:
         raise AssistError("Assist pipeline is not loaded")
@@ -118,9 +128,12 @@ async def run_text(hass, pipeline_id, text, conversation_id=None, *, on_route=No
             if callable(unregister := getattr(run, "_unregister", None)):
                 unregister()
             raise AssistError("Agent-only routing is unavailable")
-        await PipelineInput(run=run, session=session, intent_input=text).execute(
-            validate=True
-        )
+        await PipelineInput(
+            run=run,
+            session=session,
+            intent_input=text,
+            conversation_extra_system_prompt=extra_system_prompt,
+        ).execute(validate=True)
         if failed or not isinstance(result, dict):
             raise AssistError("Assist did not complete")
         response = result.get("response", {})
@@ -148,6 +161,32 @@ def quoted_input(text, quote):
             {"quoted_reference": excerpt[:MAX_QUOTE], "current_request": text},
             ensure_ascii=False,
         )
+    )
+
+
+def sender_name(message, destinations):
+    """Return the operator's name for the sender, never a number or UUID."""
+    identities = [i for i in (message.sender_uuid, message.sender_number) if i]
+    for destination in destinations:
+        recipient = destination.get("recipient")
+        if recipient not in identities:
+            continue
+        # Unedited destination names end with the identifier in parentheses.
+        name = str(destination.get("name") or "").removesuffix(f"({recipient})")
+        name = " ".join(name.split())
+        if name and not any(identity in name for identity in identities):
+            return name[:MAX_NAME]
+    return None
+
+
+def sender_context(message, destinations):
+    """Tell the agent who wrote the request, without any private identifier."""
+    chat = "group" if message.conversation_kind == "group" else "direct"
+    name = sender_name(message, destinations)
+    return f"The user is writing in a {chat} chat of the Signal messaging app. " + (
+        f"The user's name is {json.dumps(name, ensure_ascii=False)}."
+        if name
+        else "The user's name is not known."
     )
 
 
@@ -239,6 +278,12 @@ class SignalAssist:
             (routes[key] for key in candidates if key and routes.get(key)),
             self.settings.get("pipeline"),
         )
+
+    def context_for(self, message):
+        if not self.settings.get("sender_context", False):
+            return None
+        destinations = self.coordinator.entry.options.get(CONF_DESTINATIONS, [])
+        return sender_context(message, destinations)
 
     @property
     def status(self):
@@ -387,6 +432,7 @@ class SignalAssist:
                             else text,
                             conversation_id,
                             on_route=self.last_route.update,
+                            extra_system_prompt=self.context_for(message),
                         )
                 except Exception:
                     # Pipeline exceptions can contain prompts, names or provider

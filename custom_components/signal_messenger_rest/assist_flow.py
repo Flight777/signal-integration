@@ -143,6 +143,9 @@ class AssistFlowMixin:
                         "quote_context", default=settings.get("quote_context", False)
                     ): BooleanSelector(),
                     vol.Optional(
+                        "sender_context", default=settings.get("sender_context", False)
+                    ): BooleanSelector(),
+                    vol.Optional(
                         "typing_indicator",
                         default=settings.get("typing_indicator", False),
                     ): BooleanSelector(),
