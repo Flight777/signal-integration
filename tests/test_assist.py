@@ -6,6 +6,7 @@ from unittest.mock import ANY, AsyncMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
+from pytest_homeassistant_custom_component.common import async_capture_events
 
 from custom_components.signal_messenger_rest.assist import MAX_PENDING, SignalAssist
 from custom_components.signal_messenger_rest.const import EVENT_MESSAGE
@@ -60,8 +61,7 @@ async def drain(runtime):
 
 
 async def test_direct_routing_and_dedup(runtime, hass):
-    events = []
-    hass.bus.async_listen(EVENT_MESSAGE, events.append)
+    events = async_capture_events(hass, EVENT_MESSAGE)
     with patch(
         TARGET, new_callable=AsyncMock, return_value=("Turned on.", "conv-1")
     ) as run:
@@ -213,8 +213,7 @@ async def test_worker_is_bounded_and_unload_cancels(runtime, hass):
 
 
 async def test_opt_in_events_still_require_event_permissions(runtime, hass):
-    events = []
-    hass.bus.async_listen(EVENT_MESSAGE, events.append)
+    events = async_capture_events(hass, EVENT_MESSAGE)
     runtime.assist.settings = {**ASSIST, "publish_events": True}
     hass.config_entries.async_update_entry(
         runtime.entry,
@@ -273,8 +272,7 @@ async def test_all_direct_messages_and_reset(runtime):
 
 
 async def test_slash_commands_left_to_automations(runtime, hass):
-    events = []
-    hass.bus.async_listen(EVENT_MESSAGE, events.append)
+    events = async_capture_events(hass, EVENT_MESSAGE)
     group = replace(
         MESSAGE, conversation_id="group.test", conversation_kind="group", text="hi"
     )

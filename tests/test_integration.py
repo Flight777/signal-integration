@@ -9,7 +9,10 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_capture_events,
+)
 
 from custom_components.signal_messenger_rest.api import CannotConnect, InvalidAuth
 from custom_components.signal_messenger_rest.const import DOMAIN, EVENT_MESSAGE
@@ -135,8 +138,7 @@ async def test_receiver_filters_content_and_stops(hass, entry, api_mock):
         finally:
             closed.set()
 
-    events = []
-    hass.bus.async_listen(EVENT_MESSAGE, events.append)
+    events = async_capture_events(hass, EVENT_MESSAGE)
     with patch(
         "custom_components.signal_messenger_rest.api.SignalClient.messages", messages
     ):
