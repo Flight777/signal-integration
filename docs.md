@@ -65,7 +65,7 @@ First configure an assistant in Home Assistant, then:
 
 1. Enable receiving under **Configure → Destinations and receiving**.
 2. Open **Configure → Assist conversations**, enable Assist, select a pipeline, and allow specific senders and groups.
-3. Choose **Require the command prefix** or **All direct text messages**. Groups always require the prefix.
+3. Choose **Require the command prefix** or **All direct text messages**. Groups always require the prefix. Capitalization does not matter, and the command can follow on a new line.
 4. Send `/assist turn on the kitchen lights`.
 
 Assist handles text only. Allowed senders can use the selected agent's capabilities and exposed entities; Signal identities are not mapped to individual Home Assistant users.
@@ -161,7 +161,7 @@ Create and allow the capture directory using `allowlist_external_dirs` as shown 
 
 Video requires a camera supporting `camera.record` and Home Assistant's stream integration. Default duration is 10 seconds; optional lookback uses footage already buffered by an active stream. Keep clips below **10 MiB** by reducing duration or stream bitrate.
 
-All selected blocking entities must be off; leave the list empty to disable filtering. Blockers are rechecked before each capture and send, including after the capture delay. A capture or send already in progress cannot be recalled. Motion during capture, sending and cooldown is ignored. Capture/send errors are recorded in automation traces; failed attempts still reach cooldown. In both mode, a snapshot failure does not prevent the video attempt, provided blockers remain off. Failed captures skip their send. Captures remain on disk, so arrange cleanup. Older blueprint instances using `notify_service` need the new account and recipient inputs. If an existing automation references `send-camera-snapshot-notification-on-motion.yaml`, reimport the renamed `send-camera-snapshot-to-signal-on-motion.yaml` and update its `use_blueprint.path` (or recreate the automation). Reimport updated blueprints and reload automations to apply these changes.
+All selected blocking entities must be off (a group counts by its own state); leave the list empty to disable filtering. Blockers are rechecked before each capture and send, including after the capture delay. A capture or send already in progress cannot be recalled. Motion during capture, sending and cooldown is ignored. Capture/send errors are recorded in automation traces; failed attempts still reach cooldown. In both mode, a snapshot failure does not prevent the video attempt, provided blockers remain off. Failed captures skip their send. Captures remain on disk, so arrange cleanup. Older blueprint instances using `notify_service` need the new account and recipient inputs. If an existing automation references `send-camera-snapshot-notification-on-motion.yaml`, reimport the renamed `send-camera-snapshot-to-signal-on-motion.yaml` and update its `use_blueprint.path` (or recreate the automation). Reimport updated blueprints and reload automations to apply these changes.
 
 HACS does not install blueprints automatically. Import their GitHub URLs or copy them to your HA `blueprints/automation/signal_messenger_rest/` directory.
 
