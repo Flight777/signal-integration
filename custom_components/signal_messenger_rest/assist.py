@@ -192,7 +192,11 @@ class SignalAssist:
         if not text:
             return False
         prefix = self.settings.get("prefix", "/assist")
-        prefixed = text == prefix or text.startswith(prefix + " ")
+        # Phone keyboards capitalize and wrap; require whitespace after the prefix.
+        rest = text[len(prefix) :]
+        prefixed = text[: len(prefix)].lower() == prefix.lower() and (
+            not rest or rest[0].isspace()
+        )
         if (
             message.conversation_kind == "group"
             or self.settings.get("direct_mode", "prefix") == "prefix"
@@ -208,7 +212,7 @@ class SignalAssist:
             # Leave unprefixed commands such as /status to message automations.
             return False
         if prefixed:
-            text = text[len(prefix) :].strip()
+            text = rest.strip()
         if message.dedup_key in self.seen:
             return True
         self.seen[message.dedup_key] = None

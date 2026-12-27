@@ -94,6 +94,21 @@ async def test_denied_or_unaddressed_messages(runtime, message):
         run.assert_not_awaited()
 
 
+@pytest.mark.parametrize("text", ["/Assist hi", "/ASSIST hi", "/assist\nhi"])
+@pytest.mark.parametrize("kind", ["direct", "group"])
+async def test_prefix_ignores_case_and_accepts_line_breaks(runtime, text, kind):
+    message = replace(
+        MESSAGE,
+        text=text,
+        conversation_kind=kind,
+        conversation_id="group.test" if kind == "group" else "alice",
+    )
+    with patch(TARGET, new_callable=AsyncMock, return_value=("Done.", "c")) as run:
+        assert runtime.assist.handle(message)
+        await drain(runtime)
+    assert run.await_args.args[2] == "hi"
+
+
 async def test_group_prefix_is_always_required(runtime):
     runtime.assist.settings = {**ASSIST, "direct_mode": "all"}
     group = replace(MESSAGE, conversation_kind="group", conversation_id="group.test")
