@@ -6,6 +6,7 @@
 - Fix **Use default pipeline (remove override)** and an unselected Assist pipeline being rejected by the frontend as an unfilled required field, which prevented removing an override or saving Assist settings while disabled.
 - Reload once instead of twice after reconfiguring or reauthenticating, and stop triggering Home Assistant's update-listener deprecation warning.
 - Accept the Assist prefix in any capitalization and when followed by a line break, so `/Assist` from a phone keyboard is no longer ignored.
+- Add `mentions` to incoming message events with the number, UUID and text position of each @mentioned person, so automations can tell who was mentioned. Existing event fields are unchanged.
 
 ## 0.6.2
 
