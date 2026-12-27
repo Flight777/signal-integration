@@ -179,9 +179,16 @@ async def test_options_reload_removes_destination(hass, entry, api_mock):
     registry = er.async_get(hass)
     alice = registry.async_get_entity_id("notify", DOMAIN, f"{entry.entry_id}_alice")
     group = registry.async_get_entity_id("notify", DOMAIN, f"{entry.entry_id}_group")
-    hass.config_entries.async_update_entry(
-        entry,
-        options={**entry.options, "destinations": [entry.options["destinations"][0]]},
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
+    await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            **entry.options,
+            "destinations": [entry.options["destinations"][0]["recipient"]],
+        },
     )
     await hass.async_block_till_done()
     assert entry.state == ConfigEntryState.LOADED
@@ -295,6 +302,7 @@ async def test_destination_name_drives_entity_name_and_initial_id(
             "destinations": [{**destination, "name": "Home alerts"}],
         },
     )
+    assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert (
         registry.async_get_entity_id("notify", DOMAIN, f"{entry.entry_id}_alice")

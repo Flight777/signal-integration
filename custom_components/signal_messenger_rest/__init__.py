@@ -54,7 +54,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: SignalConfigEntry) -> bo
             registry.async_remove(entity.entity_id)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     async_setup_services(hass)
-    entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     if entry.options.get(CONF_RECEIVE, False):
         receiver = coordinator.receiver = Receiver(
             client,
@@ -82,10 +81,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: SignalConfigEntry) -> bo
         hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, stop_receiver)
     )
     return True
-
-
-async def async_reload_entry(hass: HomeAssistant, entry: SignalConfigEntry) -> None:
-    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: SignalConfigEntry) -> bool:
