@@ -22,7 +22,12 @@ async def open_assist(hass, entry):
     ("receiving", "settings", "pipelines", "error"),
     [
         (False, ASSIST, {"test-pipeline": "Home"}, "assist_receive_required"),
-        (True, {**ASSIST, "pipeline": ""}, {}, "assist_pipeline_required"),
+        (
+            True,
+            {**ASSIST, "pipeline": "no_pipeline"},
+            {},
+            "assist_pipeline_required",
+        ),
         (
             True,
             {**ASSIST, "senders": []},
@@ -91,6 +96,31 @@ async def test_disable_when_pipeline_is_unavailable(hass, entry, api_mock):
     )
     assert result["type"] == FlowResultType.CREATE_ENTRY
     assert entry.options["assist"]["enabled"] is False
+
+
+async def test_pipeline_choices_are_submittable(hass, entry, api_mock):
+    """The frontend rejects a required field whose value is an empty string."""
+    with patch(CHOICES, return_value={"test-pipeline": "Home"}):
+        for step in ("assist", "assist_routes"):
+            result = await hass.config_entries.options.async_init(entry.entry_id)
+            result = await hass.config_entries.options.async_configure(
+                result["flow_id"], {"next_step_id": step}
+            )
+            key = next(k for k in result["data_schema"].schema if k == "pipeline")
+            selector = result["data_schema"].schema[key]
+            values = [option["value"] for option in selector.config["options"]]
+            assert "" not in values
+            assert key.default() in values
+
+
+async def test_save_disabled_without_pipeline(hass, entry, api_mock):
+    with patch(CHOICES, return_value={}):
+        result = await open_assist(hass, entry)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {**ASSIST, "enabled": False, "pipeline": "no_pipeline"}
+        )
+    assert result["type"] == FlowResultType.CREATE_ENTRY
+    assert entry.options["assist"]["pipeline"] == ""
 
 
 async def test_troubleshooting_unloaded_and_cancel_clear(hass, entry):
@@ -171,7 +201,7 @@ async def test_destination_pipeline_add_remove_and_preserve(hass, entry, api_moc
             result["flow_id"], {"next_step_id": "assist_routes"}
         )
         await hass.config_entries.options.async_configure(
-            result["flow_id"], {"destination": "alice", "pipeline": ""}
+            result["flow_id"], {"destination": "alice", "pipeline": "default_pipeline"}
         )
         assert entry.options["assist"]["destination_pipelines"] == {
             "group.test": "group-pipeline"
@@ -185,7 +215,7 @@ async def test_destination_pipeline_validation(hass, entry, api_mock):
             result["flow_id"], {"next_step_id": "assist_routes"}
         )
         result = await hass.config_entries.options.async_configure(
-            result["flow_id"], {"destination": "   ", "pipeline": ""}
+            result["flow_id"], {"destination": "   ", "pipeline": "default_pipeline"}
         )
         assert result["errors"]["base"] == "assist_destination_required"
 

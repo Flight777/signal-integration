@@ -13,6 +13,11 @@ from homeassistant.helpers.selector import (
 
 from .api import SignalError
 
+# The frontend refuses to submit a required field holding an empty string, so the
+# "no pipeline" choices need values. Stored options keep using an empty string.
+NO_PIPELINE = "no_pipeline"
+DEFAULT_PIPELINE = "default_pipeline"
+
 
 def access_selector(choices, groups):
     return SelectSelector(
@@ -46,6 +51,8 @@ class AssistFlowMixin:
         errors = {}
         if user_input is not None:
             settings = {**settings, **user_input}
+            if settings.get("pipeline") == NO_PIPELINE:
+                settings["pipeline"] = ""
             settings["senders"] = list(
                 dict.fromkeys(s.strip() for s in settings["senders"] if s.strip())
             )
@@ -82,7 +89,7 @@ class AssistFlowMixin:
             pass
         # Keep a deleted selected pipeline visible so Assist can still be disabled.
         selected = settings.get("pipeline", "")
-        options = [{"value": "", "label": "Select an Assist pipeline"}] + [
+        options = [{"value": NO_PIPELINE, "label": "No pipeline selected"}] + [
             {"value": key, "label": name} for key, name in pipelines.items()
         ]
         if selected and selected not in pipelines:
@@ -99,9 +106,9 @@ class AssistFlowMixin:
                     vol.Required(
                         "enabled", default=settings.get("enabled", False)
                     ): BooleanSelector(),
-                    vol.Required("pipeline", default=selected): SelectSelector(
-                        SelectSelectorConfig(options=options)
-                    ),
+                    vol.Required(
+                        "pipeline", default=selected or NO_PIPELINE
+                    ): SelectSelector(SelectSelectorConfig(options=options)),
                     vol.Required(
                         "senders", default=settings.get("senders", [])
                     ): access_selector(choices, False),
@@ -229,6 +236,8 @@ class AssistFlowMixin:
         if user_input is not None:
             destination = user_input["destination"].strip()
             pipeline = user_input["pipeline"]
+            if pipeline == DEFAULT_PIPELINE:
+                pipeline = ""
             if not destination:
                 errors["base"] = "assist_destination_required"
             elif pipeline and pipeline not in pipelines:
@@ -270,12 +279,13 @@ class AssistFlowMixin:
                         )
                     ),
                     vol.Required(
-                        "pipeline", default=(user_input or {}).get("pipeline", "")
+                        "pipeline",
+                        default=(user_input or {}).get("pipeline") or DEFAULT_PIPELINE,
                     ): SelectSelector(
                         SelectSelectorConfig(
                             options=[
                                 {
-                                    "value": "",
+                                    "value": DEFAULT_PIPELINE,
                                     "label": "Use default pipeline (remove override)",
                                 },
                                 *[
