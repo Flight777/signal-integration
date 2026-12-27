@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.3
+
 - Fix the motion camera blueprint never capturing when a group is selected as a blocking entity. Each selected entity's own state is now checked. Reimport the blueprint to apply this.
 - Fix **Use default pipeline (remove override)** and an unselected Assist pipeline being rejected by the frontend as an unfilled required field, which prevented removing an override or saving Assist settings while disabled.
 - Reload once instead of twice after reconfiguring or reauthenticating, and stop triggering Home Assistant's update-listener deprecation warning.
