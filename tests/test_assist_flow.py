@@ -1,6 +1,6 @@
 """Assist options require explicit permissions and preserve other settings."""
 
-from unittest.mock import patch
+from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.data_entry_flow import FlowResultType
@@ -9,6 +9,16 @@ from .test_assist import ASSIST
 from .test_config_flow import SETTINGS
 
 CHOICES = "custom_components.signal_messenger_rest.assist_flow.pipeline_choices"
+
+
+@pytest.fixture(autouse=True)
+async def receiver_mock(hass, api_mock):
+    """Saving options reloads the entry; never open a real receive stream."""
+    with patch(
+        "custom_components.signal_messenger_rest.Receiver.run", new_callable=AsyncMock
+    ):
+        yield
+        await hass.async_block_till_done()
 
 
 async def open_assist(hass, entry):
