@@ -130,8 +130,7 @@ variables:
 conditions:
   - condition: template
     value_template: >-
-      {{ expand(blocking_entities) | selectattr('state', 'eq', 'off') | list | count
-         == blocking_entities | count }}
+      {{ blocking_entities | reject('is_state', 'off') | list | count == 0 }}
 actions:
   - delay:
       seconds: !input delay
@@ -143,8 +142,7 @@ actions:
         - sequence:
             - condition: template
               value_template: >-
-                {{ expand(blocking_entities) | selectattr('state', 'eq', 'off') | list | count
-                   == blocking_entities | count }}
+                {{ blocking_entities | reject('is_state', 'off') | list | count == 0 }}
             - variables:
                 capture_file: >-
                   {{ output_directory.rstrip('/') }}/signal_{{ camera_entity.split('.')[1] }}_{{ now().strftime('%Y%m%d_%H%M%S_%f') }}_{{ this.entity_id.split('.')[1] }}.{{ 'mp4' if repeat.item == 'recording' else 'jpg' }}
@@ -166,8 +164,7 @@ actions:
                     filename: "{{ capture_file }}"
             - condition: template
               value_template: >-
-                {{ expand(blocking_entities) | selectattr('state', 'eq', 'off') | list | count
-                   == blocking_entities | count }}
+                {{ blocking_entities | reject('is_state', 'off') | list | count == 0 }}
             - action: signal_messenger_rest.send_message
               data:
                 config_entry_id: !input account

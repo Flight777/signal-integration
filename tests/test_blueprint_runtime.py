@@ -140,6 +140,53 @@ async def test_camera_rechecks_blockers(hass, block_at):
     )
 
 
+@pytest.mark.parametrize(
+    ("member", "expected"), [("off", ["snapshot", "send_message"]), ("on", [])]
+)
+async def test_camera_group_blocker_uses_group_state(hass, member, expected):
+    calls = []
+
+    async def handler(call):
+        calls.append(call.service)
+
+    for domain, name in [
+        ("camera", "snapshot"),
+        ("signal_messenger_rest", "send_message"),
+    ]:
+        hass.services.async_register(domain, name, handler)
+    hass.states.async_set("binary_sensor.motion", "off")
+    hass.states.async_set("binary_sensor.door", "off")
+    hass.states.async_set("binary_sensor.window", member)
+    assert await async_setup_component(
+        hass,
+        "binary_sensor",
+        {
+            "binary_sensor": {
+                "platform": "group",
+                "name": "Blockers",
+                "entities": ["binary_sensor.door", "binary_sensor.window"],
+            }
+        },
+    )
+    await hass.async_block_till_done()
+    assert hass.states.get("binary_sensor.blockers").state == member
+    await setup_blueprint(
+        hass,
+        "send-camera-snapshot-to-signal-on-motion.yaml",
+        {
+            "account": "test",
+            "recipients": ["group.test"],
+            "camera": "camera.test",
+            "motion_sensor": "binary_sensor.motion",
+            "state_entity": ["binary_sensor.blockers"],
+            "cooldown": 0,
+        },
+    )
+    hass.states.async_set("binary_sensor.motion", "on")
+    await asyncio.sleep(0.03)
+    assert calls == expected
+
+
 async def test_reply_event_account_and_exact_command(hass):
     send = AsyncMock()
     hass.services.async_register(
