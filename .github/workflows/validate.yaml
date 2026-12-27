@@ -29,10 +29,10 @@ jobs:
         with:
           python-version: "3.14"
       - run: python -m pip install --upgrade pytest-homeassistant-custom-component
-      - name: Install Assist dependencies at this Home Assistant release's pins
+      - name: Install Assist and test harness dependencies at this Home Assistant release's pins
         run: |
           constraints="$(python -c 'import homeassistant, pathlib; print(pathlib.Path(homeassistant.__file__).with_name("package_constraints.txt"))')"
-          python -m pip install -c "$constraints" gazetteer-matcher hassil home-assistant-intents pymicro-vad pyspeex-noise mutagen ha-ffmpeg
+          python -m pip install -c "$constraints" habluetooth gazetteer-matcher hassil home-assistant-intents pymicro-vad pyspeex-noise mutagen ha-ffmpeg
       - run: python -m pytest --timeout=30
   hassfest:
     runs-on: ubuntu-latest
