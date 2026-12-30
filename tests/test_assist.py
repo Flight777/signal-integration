@@ -6,6 +6,7 @@ from unittest.mock import ANY, AsyncMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
+from pytest_homeassistant_custom_component.common import async_capture_events
 
 from custom_components.signal_messenger_rest.assist import (
     MAX_NAME,
@@ -65,8 +66,7 @@ async def drain(runtime):
 
 
 async def test_direct_routing_and_dedup(runtime, hass):
-    events = []
-    hass.bus.async_listen(EVENT_MESSAGE, events.append)
+    events = async_capture_events(hass, EVENT_MESSAGE)
     with patch(
         TARGET, new_callable=AsyncMock, return_value=("Turned on.", "conv-1")
     ) as run:
@@ -102,6 +102,21 @@ async def test_denied_or_unaddressed_messages(runtime, message):
     with patch(TARGET, new_callable=AsyncMock) as run:
         assert not runtime.assist.handle(message)
         run.assert_not_awaited()
+
+
+@pytest.mark.parametrize("text", ["/Assist hi", "/ASSIST hi", "/assist\nhi"])
+@pytest.mark.parametrize("kind", ["direct", "group"])
+async def test_prefix_ignores_case_and_accepts_line_breaks(runtime, text, kind):
+    message = replace(
+        MESSAGE,
+        text=text,
+        conversation_kind=kind,
+        conversation_id="group.test" if kind == "group" else "alice",
+    )
+    with patch(TARGET, new_callable=AsyncMock, return_value=("Done.", "c")) as run:
+        assert runtime.assist.handle(message)
+        await drain(runtime)
+    assert run.await_args.args[2] == "hi"
 
 
 async def test_group_prefix_is_always_required(runtime):
@@ -208,8 +223,7 @@ async def test_worker_is_bounded_and_unload_cancels(runtime, hass):
 
 
 async def test_opt_in_events_still_require_event_permissions(runtime, hass):
-    events = []
-    hass.bus.async_listen(EVENT_MESSAGE, events.append)
+    events = async_capture_events(hass, EVENT_MESSAGE)
     runtime.assist.settings = {**ASSIST, "publish_events": True}
     hass.config_entries.async_update_entry(
         runtime.entry,
@@ -268,8 +282,7 @@ async def test_all_direct_messages_and_reset(runtime):
 
 
 async def test_slash_commands_left_to_automations(runtime, hass):
-    events = []
-    hass.bus.async_listen(EVENT_MESSAGE, events.append)
+    events = async_capture_events(hass, EVENT_MESSAGE)
     group = replace(
         MESSAGE, conversation_id="group.test", conversation_kind="group", text="hi"
     )

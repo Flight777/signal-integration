@@ -4,7 +4,12 @@ from typing import Any
 from uuid import uuid4
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigEntry, ConfigFlow, OptionsFlow
+from homeassistant.config_entries import (
+    ConfigEntry,
+    ConfigFlow,
+    OptionsFlow,
+    OptionsFlowWithReload,
+)
 from homeassistant.const import CONF_PASSWORD, CONF_URL, CONF_USERNAME, CONF_VERIFY_SSL
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -438,7 +443,7 @@ class SignalOptionsFlow(
     LinkFlowMixin,
     DeviceFlowMixin,
     GroupFlowMixin,
-    OptionsFlow,
+    OptionsFlowWithReload,
 ):
     def __init__(self):
         self._choices = {}

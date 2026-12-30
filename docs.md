@@ -65,7 +65,7 @@ First configure an assistant in Home Assistant, then:
 
 1. Enable receiving under **Configure → Destinations and receiving**.
 2. Open **Configure → Assist conversations**, enable Assist, select a pipeline, and allow specific senders and groups.
-3. Choose **Require the command prefix** or **All direct text messages**. Groups always require the prefix.
+3. Choose **Require the command prefix** or **All direct text messages**. Groups always require the prefix. Capitalization does not matter, and the command can follow on a new line.
 4. Send `/assist turn on the kitchen lights`.
 
 Assist handles text and, when enabled, [voice messages](#voice-messages). Allowed senders can use the selected agent's capabilities and exposed entities; Signal identities are not mapped to individual Home Assistant users.
@@ -115,8 +115,21 @@ Authorized incoming messages emit `signal_messenger_rest_message_received`. Key 
 | `conversation_id`, `conversation_kind` | Reply destination and `direct`/`group` |
 | `timestamp`, `received_at` | Original milliseconds and HA receipt time |
 | `text`, `attachments`, `quote` | Message text and attachment/quote metadata |
+| `mentions` | People @mentioned in the message; an empty list when there are none |
 
 Each attachment entry has metadata only: `id`, `contentType`, `filename`, `size`, `width` and `height` when known, and `voice_note` (true for a recorded voice message) with signal-cli 0.14.8 or later. Incoming attachment files are not downloaded by this integration, except voice messages that Assist answers. Sync echoes and typing/receipt events do not trigger message automations.
+
+Signal replaces each @mention in `text` with the placeholder character U+FFFC. The matching `mentions` entry has the `number` and `uuid` of the mentioned person (either may be null), and `start` and `length` as reported by the backend. Positions count UTF-16 code units, so an emoji earlier in the text can shift them relative to template string positions. Mentioned people may be outside your allowed senders. To react only when the receiving account itself is mentioned, use this condition, which also covers accounts without a phone number:
+
+```yaml
+conditions:
+  - condition: template
+    value_template: >-
+      {% set mentions = trigger.event.data.mentions %}
+      {{ trigger.event.data.account in
+         (mentions | map(attribute='number') | list)
+         + (mentions | map(attribute='uuid') | list) }}
+```
 
 For exact-command replies alongside Assist, use prefix-based Assist activation and a separate command such as `/status`, or all-direct-messages mode with **Leave slash commands to automations** enabled. Otherwise, in all-direct-messages mode Assist consumes the command before an event is published, and enabling event publishing can produce two replies. The reply blueprint needs event permissions, not just Assist permissions.
 
@@ -176,7 +189,7 @@ Create and allow the capture directory using `allowlist_external_dirs` as shown 
 
 Video requires a camera supporting `camera.record` and Home Assistant's stream integration. Default duration is 10 seconds; optional lookback uses footage already buffered by an active stream. Keep clips below **10 MiB** by reducing duration or stream bitrate.
 
-All selected blocking entities must be off; leave the list empty to disable filtering. Blockers are rechecked before each capture and send, including after the capture delay. A capture or send already in progress cannot be recalled. Motion during capture, sending and cooldown is ignored. Capture/send errors are recorded in automation traces; failed attempts still reach cooldown. In both mode, a snapshot failure does not prevent the video attempt, provided blockers remain off. Failed captures skip their send. Captures remain on disk, so arrange cleanup. Older blueprint instances using `notify_service` need the new account and recipient inputs. If an existing automation references `send-camera-snapshot-notification-on-motion.yaml`, reimport the renamed `send-camera-snapshot-to-signal-on-motion.yaml` and update its `use_blueprint.path` (or recreate the automation). Reimport updated blueprints and reload automations to apply these changes.
+All selected blocking entities must be off (a group counts by its own state); leave the list empty to disable filtering. Blockers are rechecked before each capture and send, including after the capture delay. A capture or send already in progress cannot be recalled. Motion during capture, sending and cooldown is ignored. Capture/send errors are recorded in automation traces; failed attempts still reach cooldown. In both mode, a snapshot failure does not prevent the video attempt, provided blockers remain off. Failed captures skip their send. Captures remain on disk, so arrange cleanup. Older blueprint instances using `notify_service` need the new account and recipient inputs. If an existing automation references `send-camera-snapshot-notification-on-motion.yaml`, reimport the renamed `send-camera-snapshot-to-signal-on-motion.yaml` and update its `use_blueprint.path` (or recreate the automation). Reimport updated blueprints and reload automations to apply these changes.
 
 HACS does not install blueprints automatically. Import their GitHub URLs or copy them to your HA `blueprints/automation/signal_messenger_rest/` directory.
 

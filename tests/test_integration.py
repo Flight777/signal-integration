@@ -9,7 +9,10 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_capture_events,
+)
 
 from custom_components.signal_messenger_rest.api import CannotConnect, InvalidAuth
 from custom_components.signal_messenger_rest.const import DOMAIN, EVENT_MESSAGE
@@ -135,8 +138,7 @@ async def test_receiver_filters_content_and_stops(hass, entry, api_mock):
         finally:
             closed.set()
 
-    events = []
-    hass.bus.async_listen(EVENT_MESSAGE, events.append)
+    events = async_capture_events(hass, EVENT_MESSAGE)
     with patch(
         "custom_components.signal_messenger_rest.api.SignalClient.messages", messages
     ):
@@ -179,9 +181,16 @@ async def test_options_reload_removes_destination(hass, entry, api_mock):
     registry = er.async_get(hass)
     alice = registry.async_get_entity_id("notify", DOMAIN, f"{entry.entry_id}_alice")
     group = registry.async_get_entity_id("notify", DOMAIN, f"{entry.entry_id}_group")
-    hass.config_entries.async_update_entry(
-        entry,
-        options={**entry.options, "destinations": [entry.options["destinations"][0]]},
+    result = await hass.config_entries.options.async_init(entry.entry_id)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"next_step_id": "settings"}
+    )
+    await hass.config_entries.options.async_configure(
+        result["flow_id"],
+        {
+            **entry.options,
+            "destinations": [entry.options["destinations"][0]["recipient"]],
+        },
     )
     await hass.async_block_till_done()
     assert entry.state == ConfigEntryState.LOADED
@@ -295,6 +304,7 @@ async def test_destination_name_drives_entity_name_and_initial_id(
             "destinations": [{**destination, "name": "Home alerts"}],
         },
     )
+    assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert (
         registry.async_get_entity_id("notify", DOMAIN, f"{entry.entry_id}_alice")

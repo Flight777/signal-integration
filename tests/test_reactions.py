@@ -10,6 +10,7 @@ import aiohttp
 import pytest
 from aiohttp import web
 from homeassistant.exceptions import ServiceValidationError
+from pytest_homeassistant_custom_component.common import async_capture_events
 
 from custom_components.signal_messenger_rest.api import SignalClient
 from custom_components.signal_messenger_rest.const import (
@@ -125,9 +126,8 @@ async def test_reaction_services_and_filtered_events(hass, entry, api_mock):
         entry, options={**entry.options, "allowed_senders": ["sender-uuid"]}
     )
     assert await hass.config_entries.async_setup(entry.entry_id)
-    events, messages = [], []
-    hass.bus.async_listen(EVENT_REACTION, events.append)
-    hass.bus.async_listen(EVENT_MESSAGE, messages.append)
+    events = async_capture_events(hass, EVENT_REACTION)
+    messages = async_capture_events(hass, EVENT_MESSAGE)
     runtime = entry.runtime_data
     runtime.receive_message(normalize_event(reaction_raw(), RAW["account"]))
     blocked = reaction_raw()

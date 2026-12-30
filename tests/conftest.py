@@ -18,7 +18,7 @@ def custom_integrations(enable_custom_integrations):
 
 
 @pytest.fixture
-def api_mock():
+async def api_mock(hass):
     with (
         patch(
             "custom_components.signal_messenger_rest.api.SignalClient.discover",
@@ -35,6 +35,8 @@ def api_mock():
         )
         destinations.return_value = {"+12025550101": "Alice", "group.test": "Household"}
         yield discover, destinations
+        # Saving options schedules a reload; finish it while the API is still mocked.
+        await hass.async_block_till_done()
 
 
 @pytest.fixture

@@ -6,6 +6,14 @@
 - Add `voice_failed` to the states of the Assist last error entity.
 - Add an opt-in Assist setting, **Tell Assist who is writing**: the selected agent is told that a request comes from a direct or group chat in Signal, and the sender's destination name. Phone numbers and UUIDs are not included.
 
+## 0.6.3
+
+- Fix the motion camera blueprint never capturing when a group is selected as a blocking entity. Each selected entity's own state is now checked. Reimport the blueprint to apply this.
+- Fix **Use default pipeline (remove override)** and an unselected Assist pipeline being rejected by the frontend as an unfilled required field, which prevented removing an override or saving Assist settings while disabled.
+- Reload once instead of twice after reconfiguring or reauthenticating, and stop triggering Home Assistant's update-listener deprecation warning.
+- Accept the Assist prefix in any capitalization and when followed by a line break, so `/Assist` from a phone keyboard is no longer ignored.
+- Add `mentions` to incoming message events with the number, UUID and text position of each @mentioned person, so automations can tell who was mentioned. Existing event fields are unchanged.
+
 ## 0.6.2
 
 - Fix every send being reported as failed with "Send returned no message reference" although the message was delivered. Current signal-cli-rest-api releases answer `v2/send` with a list holding one object per recipient type; the client accepted only a single object. Both shapes are now accepted, and a response without any message reference remains an uncertain failure that is never retried.

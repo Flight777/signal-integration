@@ -139,6 +139,48 @@ async def test_reconfigure_preserves_account(hass, api_mock):
     assert entry.unique_id == "http://new.test/prefix|+12025550100"
 
 
+@pytest.mark.parametrize("source", ["reconfigure", "reauth"])
+async def test_connection_update_reloads_loaded_entry_once(
+    hass, entry, api_mock, caplog, source
+):
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    with patch.object(
+        hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload
+    ) as reload:
+        result = await hass.config_entries.flow.async_init(
+            DOMAIN,
+            context={"source": source, "entry_id": entry.entry_id},
+            data=entry.data if source == "reauth" else None,
+        )
+        await hass.config_entries.flow.async_configure(
+            result["flow_id"], {**CONNECTION, "url": "http://new.test"}
+        )
+        await hass.async_block_till_done()
+    assert reload.call_count == 1
+    assert entry.runtime_data.client.url == "http://new.test"
+    assert "update listener" not in caplog.text
+
+
+async def test_options_change_reloads_loaded_entry_once(hass, entry, api_mock):
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    previous = entry.runtime_data
+    with patch.object(
+        hass.config_entries, "async_reload", wraps=hass.config_entries.async_reload
+    ) as reload:
+        result = await hass.config_entries.options.async_init(entry.entry_id)
+        result = await hass.config_entries.options.async_configure(
+            result["flow_id"], {"next_step_id": "settings"}
+        )
+        await hass.config_entries.options.async_configure(
+            result["flow_id"], {**SETTINGS, "poll_interval": 30}
+        )
+        await hass.async_block_till_done()
+    assert reload.call_count == 1
+    assert entry.runtime_data is not previous
+
+
 async def test_reauth(hass, api_mock):
     entry = MockConfigEntry(
         domain=DOMAIN, data={**CONNECTION, "account": "+12025550100"}
