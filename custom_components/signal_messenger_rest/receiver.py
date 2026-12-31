@@ -21,8 +21,6 @@ class Receiver:
         message_callback: Callable[[IncomingEvent], None],
         status_callback: Callable[[bool], None],
         auth_callback: Callable[[], None],
-        *,
-        attachments: bool = False,
     ):
         self.client = client
         self.account = account
@@ -30,7 +28,6 @@ class Receiver:
         self.on_message = message_callback
         self.on_status = status_callback
         self.on_auth = auth_callback
-        self.attachments = attachments
         self.seen: OrderedDict[tuple, None] = OrderedDict()
         self.reconnects = 0
         self.ignored = 0
@@ -73,9 +70,7 @@ class Receiver:
                             else:
                                 self.dispatch(raw)
                         raise SignalError("Stream closed")
-                    batch = await self.client.receive(
-                        self.account, attachments=self.attachments
-                    )
+                    batch = await self.client.receive(self.account)
                     self.on_status(True)
                     for raw in batch:
                         self.dispatch(raw)

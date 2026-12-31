@@ -8,7 +8,7 @@ from time import monotonic
 from homeassistant.core import Context
 from homeassistant.helpers import chat_session
 
-from .const import MAX_ATTACHMENT_BYTES
+from .const import MAX_ATTACHMENT_BYTES, VOICE_MODES
 from .models import Message
 from .typing_indicator import typing_indicator
 from .voice import VOICE_TEXT, VoiceError, voice_text
@@ -180,11 +180,16 @@ class SignalAssist:
 
     @property
     def voice_enabled(self):
-        """A recording cannot carry the prefix, so it needs all-direct-messages mode."""
+        """A recording cannot carry the prefix, so it needs all-direct-messages mode.
+
+        Polling would have to download every attachment, also from strangers,
+        before it returns any message. Only the streaming modes are supported.
+        """
         return bool(
             self.settings.get("enabled", False)
             and self.settings.get("voice_messages", False)
             and self.settings.get("direct_mode", "prefix") == "all"
+            and self.coordinator.client.mode in VOICE_MODES
         )
 
     def voice_note(self, message):

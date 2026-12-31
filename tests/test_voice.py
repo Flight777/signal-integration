@@ -7,6 +7,7 @@ from unittest.mock import ANY, AsyncMock, patch
 
 import pytest
 from homeassistant.setup import async_setup_component
+from pytest_homeassistant_custom_component.common import async_capture_events
 
 from custom_components.signal_messenger_rest.assist import MAX_INPUT
 from custom_components.signal_messenger_rest.const import (
@@ -40,8 +41,7 @@ needs_ffmpeg = pytest.mark.skipif(FFMPEG is None, reason="FFmpeg is not installe
 
 
 async def test_voice_message_is_answered_like_text(runtime, hass):  # noqa: F811
-    events = []
-    hass.bus.async_listen(EVENT_MESSAGE, events.append)
+    events = async_capture_events(hass, EVENT_MESSAGE)
     runtime.assist.settings = SETTINGS
     with (
         patch(VOICE_TARGET, new_callable=AsyncMock, return_value="turn it on") as voice,
@@ -133,18 +133,32 @@ async def test_overlong_transcript_and_recording(runtime):  # noqa: F811
     assert runtime.assist.rejected["voice_oversized"] == 1
 
 
-async def test_polling_keeps_recordings_only_when_enabled(hass, entry, api_mock):
-    receiver = "custom_components.signal_messenger_rest.Receiver"
-    for settings, expected in ((ASSIST, False), (SETTINGS, True)):
-        hass.config_entries.async_update_entry(
-            entry, options={**entry.options, "receive": True, "assist": settings}
-        )
-        with patch(receiver) as created:
-            created.return_value.run = AsyncMock()
-            assert await hass.config_entries.async_setup(entry.entry_id)
-            assert created.call_args.kwargs == {"attachments": expected}
-            assert entry.runtime_data.assist.voice_enabled is expected
-            await hass.config_entries.async_unload(entry.entry_id)
+@pytest.mark.parametrize(
+    ("mode", "answered"),
+    [
+        ("json-rpc", True),
+        ("json-rpc-native", True),
+        ("normal", False),
+        ("native", False),
+    ],
+)
+async def test_only_json_rpc_modes_answer(runtime, hass, mode, answered):  # noqa: F811
+    hass.config_entries.async_update_entry(
+        runtime.entry, options={**runtime.entry.options, "allowed_senders": ["alice"]}
+    )
+    events = async_capture_events(hass, EVENT_MESSAGE)
+    runtime.client.mode = mode
+    runtime.assist.settings = SETTINGS
+    with (
+        patch(VOICE_TARGET, new_callable=AsyncMock, return_value="turn it on") as voice,
+        patch(TARGET, new_callable=AsyncMock, return_value=("Done.", "conv-1")) as run,
+    ):
+        runtime.receive_message(VOICE)
+        await drain(runtime)
+    assert runtime.assist.voice_enabled is answered
+    assert voice.await_count == run.await_count == int(answered)
+    # Otherwise it stays an ordinary message that automations can handle.
+    assert len(events) == int(not answered)
 
 
 async def test_private_error_details_are_dropped(hass):

@@ -372,8 +372,7 @@ class SignalClient:
                 },
             )
 
-    async def receive(self, account: str, *, attachments: bool = False) -> list:
-        """Poll once; ``attachments`` lets the backend store received files."""
+    async def receive(self, account: str) -> list:
         async with self.lock:
             result = await self.request(
                 "GET",
@@ -381,7 +380,7 @@ class SignalClient:
                 params={
                     "timeout": "1",
                     "max_messages": "100",
-                    "ignore_attachments": "false" if attachments else "true",
+                    "ignore_attachments": "true",
                     "ignore_stories": "true",
                     "ignore_avatars": "true",
                     "ignore_stickers": "true",

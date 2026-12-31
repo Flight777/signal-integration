@@ -408,20 +408,3 @@ async def test_attachment_download_is_bounded(aiohttp_server):
                 await client.attachment("missing")
     assert "private" not in str(caught.value)
     assert seen[0] == "/v1/attachments/..%2Fvoice%20note.aac"
-
-
-async def test_polling_requests_attachments_only_on_demand(aiohttp_server):
-    seen = []
-
-    async def handler(request):
-        seen.append(request.query["ignore_attachments"])
-        return web.json_response([])
-
-    app = web.Application()
-    app.router.add_get("/v1/receive/{account}", handler)
-    server = await aiohttp_server(app)
-    async with aiohttp.ClientSession() as session:
-        client = SignalClient(session, str(server.make_url("/")))
-        await client.receive("+12025550100")
-        await client.receive("+12025550100", attachments=True)
-    assert seen == ["true", "false"]

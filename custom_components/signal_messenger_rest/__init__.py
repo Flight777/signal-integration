@@ -62,7 +62,6 @@ async def async_setup_entry(hass: HomeAssistant, entry: SignalConfigEntry) -> bo
             coordinator.receive_message,
             coordinator.receive_status,
             coordinator.auth_failed,
-            attachments=coordinator.assist.voice_enabled,
         )
         coordinator.receiver_task = entry.async_create_background_task(
             hass, receiver.run(), f"{DOMAIN} receiver"

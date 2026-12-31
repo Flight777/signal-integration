@@ -92,14 +92,14 @@ Requests are limited to 4,000 characters, with one active request and 16 queued 
 
 ### Voice messages
 
-**Answer voice messages** is off by default. It needs all-direct-messages mode, because a recording cannot carry the prefix; voice messages in groups are never answered. The selected pipeline must have a speech-to-text engine.
+**Answer voice messages** is off by default. It needs all-direct-messages mode, because a recording cannot carry the prefix; voice messages in groups are never answered. It also needs the `json-rpc` or `json-rpc-native` execution mode; in `normal` and `native` mode the setting has no effect. The selected pipeline must have a speech-to-text engine.
 
 The integration downloads the recording from the Signal API, converts it with Home Assistant's FFmpeg and sends the audio to the pipeline's speech-to-text engine, which can be a cloud service. The resulting text is handled like a typed message in the same conversation. Permissions, quoted context and event publishing work as for text.
 
 - Speech is recognized in the pipeline's speech-to-text language. Use **Assist pipelines by destination** for people who speak another language.
 - A recording can be up to 2 minutes and 10 MiB. If it is too long, cannot be converted or contains no recognizable speech, Assist replies with the reason and does nothing else.
 - Only recordings made with Signal's voice message button are used, not other audio files. This requires signal-cli 0.14.8 or later.
-- The integration does not keep the audio, but the Signal API stores received attachments itself. With `normal` and `native` execution modes, enabling this setting makes the API store all received attachments; `json-rpc` modes store them unless the API is configured not to, in which case voice messages cannot be read.
+- The integration does not keep the audio, but the Signal API stores received attachments itself. If the API is configured not to, voice messages cannot be read.
 
 ## Receiving and automations
 
