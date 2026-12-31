@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Point the documentation and issue tracker links shown in Home Assistant to the public GitHub repository.
+
 ## 0.6.3
 
 - Fix the motion camera blueprint never capturing when a group is selected as a blocking entity. Each selected entity's own state is now checked. Reimport the blueprint to apply this.
