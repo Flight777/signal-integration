@@ -20,7 +20,7 @@ def test_metadata():
     manifest = json.loads((COMPONENT / "manifest.json").read_text())
     hacs = json.loads((ROOT / "hacs.json").read_text())
     assert manifest["domain"] == COMPONENT.name
-    assert manifest["version"] == "0.6.3"
+    assert manifest["version"] == "0.6.4"
     # Home Assistant shows these to users, so they must be publicly reachable.
     repository = "https://github.com/haberda/signal-integration"
     assert manifest["documentation"] == repository

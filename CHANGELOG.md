@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.4
+
 - Point the documentation and issue tracker links shown in Home Assistant to the public GitHub repository.
 
 ## 0.6.3
